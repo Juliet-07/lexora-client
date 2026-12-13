@@ -6,7 +6,8 @@
  * --np (paragraph indent) and --w (number column) variables written onto each
  * paragraph. Nothing here applies to a paragraph without data-lx.
  */
-p[data-lx], div[data-lx] {
+p[data-lx],
+div[data-lx] {
   margin: 0 0 6pt;
   margin-left: var(--np, 0px);
   text-align: justify;
@@ -81,10 +82,21 @@ p[data-lx="sch"] {
 }
 [data-lx-ref] {
   border-bottom: 1px dotted #9a92ef;
+  cursor: pointer;
+}
+[data-lx-ref]:hover {
+  background: rgba(108, 92, 231, 0.12);
+}
+[data-lx] {
+  scroll-margin-top: 72px;
 }
 @keyframes lx-flash {
-  0% { background: #fff3a8; }
-  100% { background: transparent; }
+  0% {
+    background: #fff3a8;
+  }
+  100% {
+    background: transparent;
+  }
 }
 .lx-flash {
   animation: lx-flash 1.4s ease-out;

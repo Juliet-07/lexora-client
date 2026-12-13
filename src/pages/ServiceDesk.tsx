@@ -8,6 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AttachButton,
+  AttachmentLinks,
+  AttachmentPicker,
+  SelectedFiles,
+} from "@/components/TicketAttachments";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -76,6 +82,8 @@ export default function ServiceDesk() {
   });
   const [detailId, setDetailId] = useState<string | null>(null);
   const [reply, setReply] = useState("");
+  const [raiseFiles, setRaiseFiles] = useState<File[]>([]);
+  const [replyFiles, setReplyFiles] = useState<File[]>([]);
   const [feedbackFor, setFeedbackFor] = useState<Ticket | null>(null);
   const [rating, setRating] = useState(0);
   const [remark, setRemark] = useState("");
@@ -102,10 +110,11 @@ export default function ServiceDesk() {
     });
 
   const raiseMut = useMutation({
-    mutationFn: () => raiseTicket({ ...form, clientName: "You" }),
+    mutationFn: () => raiseTicket({ ...form, clientName: "You" }, raiseFiles),
     onSuccess: (t) => {
       invalidate();
       setNewOpen(false);
+      setRaiseFiles([]);
       setForm({
         subject: "",
         category: TICKET_CATEGORIES[0],
@@ -121,11 +130,13 @@ export default function ServiceDesk() {
   });
 
   const replyMut = useMutation({
-    mutationFn: () => replyToTicket(detailId as string, "You", reply.trim()),
+    mutationFn: () =>
+      replyToTicket(detailId as string, "You", reply.trim(), replyFiles),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["clientTicket", detailId] });
       invalidate();
       setReply("");
+      setReplyFiles([]);
     },
     onError: onErr("Failed to send reply"),
   });
@@ -316,6 +327,14 @@ export default function ServiceDesk() {
                     placeholder="Give us as much detail as you can"
                   />
                 </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Attachments (optional)</Label>
+                  <AttachmentPicker
+                    files={raiseFiles}
+                    onChange={setRaiseFiles}
+                    disabled={raiseMut.isPending}
+                  />
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setNewOpen(false)}>
@@ -423,6 +442,7 @@ export default function ServiceDesk() {
                 </span>
               </div>
               <p className="text-sm text-foreground">{detail.description}</p>
+              <AttachmentLinks attachments={detail.attachments} />
               <Separator />
               <div className="max-h-64 space-y-3 overflow-auto">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -441,6 +461,7 @@ export default function ServiceDesk() {
                         <span className="font-medium">{n.author}:</span>{" "}
                         {n.body}
                       </p>
+                      <AttachmentLinks attachments={n.attachments} />
                       <p className="text-xs text-muted-foreground">
                         {new Date(n.at).toLocaleString()}
                       </p>
@@ -449,21 +470,33 @@ export default function ServiceDesk() {
                 ))}
               </div>
               {detail.status !== "Closed" && (
-                <div className="flex items-center gap-2">
-                  <Input
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    placeholder="Write a reply…"
-                    className="h-9 text-sm"
-                  />
-                  <Button
-                    size="icon"
-                    className="h-9 w-9 shrink-0"
-                    onClick={() => replyMut.mutate()}
-                    disabled={!reply.trim() || replyMut.isPending}
-                  >
-                    <Send className="h-4 w-4" />
-                  </Button>
+                <div className="space-y-2">
+                  <div className="flex items-start gap-2">
+                    <Input
+                      value={reply}
+                      onChange={(e) => setReply(e.target.value)}
+                      placeholder="Write a reply…"
+                      className="h-9 text-sm"
+                    />
+                    <AttachButton
+                      compact
+                      files={replyFiles}
+                      onChange={setReplyFiles}
+                      disabled={replyMut.isPending}
+                    />
+                    <Button
+                      size="icon"
+                      className="h-9 w-9 shrink-0"
+                      onClick={() => replyMut.mutate()}
+                      disabled={
+                        (!reply.trim() && !replyFiles.length) ||
+                        replyMut.isPending
+                      }
+                    >
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <SelectedFiles files={replyFiles} onChange={setReplyFiles} />
                 </div>
               )}
               {detail.rating && (

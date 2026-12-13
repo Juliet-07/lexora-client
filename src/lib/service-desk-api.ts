@@ -49,12 +49,21 @@ export const statusStyles: Record<TicketStatus, string> = {
   Closed: "bg-success/10 text-success border-success/20",
 };
 
+export interface TicketAttachment {
+  _id?: string;
+  name: string;
+  fileUrl: string;
+  size: number;
+  mimeType: string;
+}
+
 export interface TicketNote {
   _id: string;
   author: string;
   internal: boolean;
   body: string;
   at: string;
+  attachments?: TicketAttachment[];
 }
 
 export interface Ticket {
@@ -62,6 +71,7 @@ export interface Ticket {
   ref: string;
   subject: string;
   description: string;
+  attachments?: TicketAttachment[];
   priority: TicketPriority;
   category: string;
   agent: string;
@@ -85,8 +95,17 @@ export interface RaiseTicketPayload {
   clientName: string;
 }
 
-export const raiseTicket = (dto: RaiseTicketPayload): Promise<Ticket> =>
-  http.post("/crm/client-tickets", dto);
+// With files the request goes as multipart/form-data; without, plain JSON.
+export const raiseTicket = (
+  dto: RaiseTicketPayload,
+  files: File[] = [],
+): Promise<Ticket> => {
+  if (!files.length) return http.post("/crm/client-tickets", dto);
+  const form = new FormData();
+  Object.entries(dto).forEach(([k, v]) => form.append(k, String(v)));
+  files.forEach((f) => form.append("files", f));
+  return http.post("/crm/client-tickets", form);
+};
 
 export const fetchMyTickets = (): Promise<Ticket[]> =>
   http.get("/crm/client-tickets");
@@ -98,8 +117,17 @@ export const replyToTicket = (
   id: string,
   clientName: string,
   body: string,
-): Promise<Ticket> =>
-  http.post(`/crm/client-tickets/${id}/reply`, { clientName, body });
+  files: File[] = [],
+): Promise<Ticket> => {
+  if (!files.length) {
+    return http.post(`/crm/client-tickets/${id}/reply`, { clientName, body });
+  }
+  const form = new FormData();
+  form.append("clientName", clientName);
+  form.append("body", body);
+  files.forEach((f) => form.append("files", f));
+  return http.post(`/crm/client-tickets/${id}/reply`, form);
+};
 
 export const rateTicket = (
   id: string,

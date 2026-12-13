@@ -8,6 +8,8 @@ export type ClientNotificationType =
   | "Compliance"
   | "Onboarding"
   | "Newsletter"
+  | "Case"
+  | "Project"
   | "General";
 
 export interface ClientNotification {

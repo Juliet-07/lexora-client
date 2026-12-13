@@ -1,10 +1,16 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { PortalSidebar } from "@/components/PortalSidebar";
-import { Bell } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUnreadCount } from "@/lib/notifications-api";
+import {
+  playNotificationSound,
+  isNotificationSoundMuted,
+  setNotificationSoundMuted,
+} from "@/lib/notification-sound";
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -18,9 +24,45 @@ export function PortalLayout({ children, title, subtitle }: PortalLayoutProps) {
   const { data: unread } = useQuery({
     queryKey: ["notifications-unread-count"],
     queryFn: fetchUnreadCount,
-    refetchInterval: 60_000,
+    // Quick enough that a new project message is heard within seconds, and
+    // checked again the moment the client returns to the tab.
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
   });
   const hasUnread = (unread?.count ?? 0) > 0;
+
+  // A chime plays only when the real unread count goes UP compared with the
+  // last check — never on first load, and never just because something was
+  // marked read. Browsers keep audio silent until the person has clicked
+  // somewhere on the page once; that is a browser rule, not a fault.
+  const previousCount = useRef<number | null>(null);
+  useEffect(() => {
+    if (unread == null) return;
+    if (
+      previousCount.current !== null &&
+      unread.count > previousCount.current
+    ) {
+      playNotificationSound();
+    }
+    previousCount.current = unread.count;
+  }, [unread]);
+
+  const [muted, setMuted] = useState(() => {
+    try {
+      return isNotificationSoundMuted();
+    } catch {
+      return false;
+    }
+  });
+  const toggleMuted = () => {
+    const next = !muted;
+    setMuted(next);
+    try {
+      setNotificationSoundMuted(next);
+    } catch {
+      /* storage unavailable — the choice just lasts for this visit */
+    }
+  };
 
   return (
     <SidebarProvider>
@@ -39,7 +81,29 @@ export function PortalLayout({ children, title, subtitle }: PortalLayoutProps) {
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground"
+                title={
+                  muted
+                    ? "Unmute notification sound"
+                    : "Mute notification sound"
+                }
+                aria-label={
+                  muted
+                    ? "Unmute notification sound"
+                    : "Mute notification sound"
+                }
+                onClick={toggleMuted}
+              >
+                {muted ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"

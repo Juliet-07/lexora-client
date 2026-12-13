@@ -13,6 +13,8 @@ import {
   ShieldAlert,
   Inbox,
   Loader2,
+  Gavel,
+  Briefcase,
 } from "lucide-react";
 import {
   fetchMyNotifications,
@@ -30,6 +32,8 @@ const typeStyles: Record<ClientNotificationType, string> = {
   Compliance: "bg-destructive/10 text-destructive",
   Onboarding: "bg-info/10 text-info",
   Newsletter: "bg-secondary/10 text-secondary",
+  Case: "bg-primary/10 text-primary",
+  Project: "bg-primary/10 text-primary",
   General: "bg-muted text-muted-foreground",
 };
 const typeIcon: Record<ClientNotificationType, typeof Bell> = {
@@ -40,6 +44,8 @@ const typeIcon: Record<ClientNotificationType, typeof Bell> = {
   Compliance: ShieldAlert,
   Onboarding: AlertTriangle,
   Newsletter: Inbox,
+  Case: Gavel,
+  Project: Briefcase,
   General: Bell,
 };
 

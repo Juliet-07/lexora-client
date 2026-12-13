@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PortalLayout } from "@/components/PortalLayout";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { playNotificationSound } from "@/lib/notification-sound";
 import {
   ArrowLeft,
   CalendarDays,
@@ -55,7 +56,21 @@ export default function ProjectDetail() {
     queryKey: ["clientProjectMessages", id],
     queryFn: () => fetchMessages(id as string),
     enabled: !!id,
+    // A live conversation with the firm — check for a reply every few
+    // seconds while it is open (pauses when the tab is hidden).
+    refetchInterval: 15_000,
   });
+
+  // Chime when the FIRM writes something new while this page is open —
+  // never on first load, and never for the client's own messages.
+  const knownFirmMsgs = useRef<number | null>(null);
+  useEffect(() => {
+    const fromFirm = messages.filter((m) => m.direction === "tenant").length;
+    if (knownFirmMsgs.current !== null && fromFirm > knownFirmMsgs.current) {
+      playNotificationSound();
+    }
+    knownFirmMsgs.current = fromFirm;
+  }, [messages]);
   const { data: docs = [] } = useQuery({
     queryKey: ["clientProjectDocuments", id],
     queryFn: () => fetchDocuments(id as string),
